@@ -2400,6 +2400,7 @@ sub logger {
     return 1;
 }
 sub sendmail {
+    return 0 unless opt('mail');
     my $recipients = opt('mail');
 
     if (opt('mail-failure') && ($result ne 'OK' && $result ne '0')) {
@@ -2854,7 +2855,7 @@ sub geturl {
         $use_ssl = 0;
     }
 
-    $proxy  =~ s%^https?://%%i if defined($proxy);
+    # $proxy  =~ s%^https?://%%i if defined($proxy);
     $url    =~ s%^https?://%%i;
     $server = $url;
     $server =~ s%[?/].*%%;
@@ -2886,7 +2887,7 @@ sub geturl {
         push(@curlopt, "max-time=$timeout");
         push(@curlopt, "request=$method");
         push(@curlopt, "user=\"".escape_curl_param("${login}:${password}").'"') if (defined($login) && defined($password));
-        push(@curlopt, "proxy=\"".escape_curl_param("${protocol}://${proxy}").'"') if defined($proxy);
+        push(@curlopt, "proxy=\"".escape_curl_param("${proxy}").'"') if defined($proxy);
         push(@curlopt, "url=\"".escape_curl_param("${protocol}://${server}/${url}").'"');
         push(@curlopt, map('header="' . escape_curl_param($_) . '"',
                            ref($headers) eq 'ARRAY' ? @$headers : split('\n', $headers)));
@@ -2904,6 +2905,7 @@ sub geturl {
         $0 = sprintf("%s - Curl system cmd sending to %s", $program, "${protocol}://${server}");
         debug(ctx => 'REQUEST', "curl config:\n" . join("\n", @curlopt));
         $reply = curl_cmd(@curlopt);
+        $reply =~ s/^.*\n.*\n// if $proxy;
         debug(ctx => 'RESPONSE', defined($reply) ? "reply:\n$reply" : "<undefined>");
         if (!$reply) {
             # don't include ${url} as that might expose login credentials
